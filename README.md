@@ -1,24 +1,51 @@
-## Qt-HighDPI-Solution
-This is a project which teaches you how to solve the high dpi problem in qt. Looking at the qt assistant, it tells us that using a attribute which called Qt:AA_EnableHighDpiScaling. However, I found that it didn't work well, so I tried to use other methods to achieve that. There are two methods you can use.
+# Qt-HighDPI-Solution
 
-## Important
-If your project combines with OpenGL, you need to be careful. In other words, If you just write the OpenGL in Qt, I think it's OK, and you dont't need to do anything special. Whereas, If you are using a OpenGL lib which was written by your colleagues, It means that you maybe need to handle the dpi by yourself to get a correct result, like correct OpenGL window size or position. Please do some tests to verify whether existing those problems.
+This project shows how to solve high-DPI scaling problems in Qt applications.
 
-## Method1
-- Step1: Update your Qt version >= 6.3.
-- Step2: You don't need to do extra action, just rebuild your project.
+The Qt documentation suggests enabling the `Qt::AA_EnableHighDpiScaling` attribute, but I found that it didn't work well, so I looked for alternatives. Two methods are described below.
 
-If you can't change the Qt version or you find that your project can't be compiled through, when you build your project with Qt6. Then you can use the following method. This method is based on Windows, but it doesn't matter whether your projects based on Linux or Mac. They are the same thought. This method is suitable for Qt5 version which supports QT_SCALE_FACTOR. It means that Qt version >= 5.6, if I remember correctly.
-## Method2
-- Step1: Calculate the scale factor
-- Step2: Use QT_SCALE_FACTOR, and I find the application will scale the size correctly and the font is clear.
+## Before you start: OpenGL
 
-## In addition
-To achieve better scaling display, we should use vectorgraph, like svg. Moreover, we should use AA_UseHighDpiPixmaps and QIcon to get a clear picture. I have done some tests in the code. There are some conclusions about combining svg.
-### Conclusions
-- If you use StyleSheet，you have to use image:url. On the other hand, border-image and background-image are error.
-- You should use point size throughtout your application, when you are using font.
-- You should use a QPixmap which is produced by QIcon, when you are using a painter to draw pixmaps or decorating buttons and so on.
+Take extra care if your project uses OpenGL:
+
+- If you write your OpenGL code directly in Qt, you probably don't need to do anything special.
+- If you use a separate OpenGL library, such as one written by your colleagues, you may need to handle DPI yourself to get the correct window size and position.
+
+Test your application to see whether it has these problems.
+
+## Method 1: Upgrade Qt
+
+1. Upgrade to Qt 6.3 or later.
+2. Rebuild your project. No other changes are needed.
+
+If you can't upgrade, or your project doesn't compile with Qt 6, use Method 2.
+
+## Method 2: Set `QT_SCALE_FACTOR`
+
+This method works with Qt 5 versions that support `QT_SCALE_FACTOR` (5.6 or later, if I remember correctly).
+
+1. Calculate the scale factor of the screen.
+2. Set the `QT_SCALE_FACTOR` environment variable before creating the `QApplication`:
+
+```cpp
+double scaleFactor = calculateScaleFactor();
+qputenv("QT_SCALE_FACTOR", QByteArray::number(scaleFactor));
+
+QApplication a(argc, argv);
+```
+
+The application then scales to the correct size, and its text stays sharp.
+
+See [main.cpp](main.cpp) for the full code, including `calculateScaleFactor()`. It uses the Windows API, but the same idea applies on Linux and macOS: only the way you calculate the scale factor changes.
+
+## Displaying sharp images and text
+
+For the best results, use vector graphics such as SVG, together with `Qt::AA_UseHighDpiPixmaps` and `QIcon`. Based on the tests in this project, I recommend the following:
+
+- **Style sheets:** use `image: url(...)`. `border-image` and `background-image` don't display correctly. See [mainwindow.cpp](mainwindow.cpp).
+- **Fonts:** set font sizes in points throughout your application.
+- **Pixmaps:** when you draw with `QPainter`, decorate buttons and so on, use a `QPixmap` produced by `QIcon`. See [customerwidget.cpp](customerwidget.cpp).
+
 ## Result
-![image](https://user-images.githubusercontent.com/16329871/170678289-9e9203e3-a5dc-4238-9f13-3969a4e0b122.png)
 
+![Demo window comparing style sheet images, QPixmap and QIcon rendering, and a custom-painted widget](https://user-images.githubusercontent.com/16329871/170678289-9e9203e3-a5dc-4238-9f13-3969a4e0b122.png)
